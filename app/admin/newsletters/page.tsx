@@ -288,3 +288,19 @@ export default function AdminNewslettersPage() {
                           : `配信日時: ${formatDate(item.published_at || item.scheduled_at)}`}
                       </span>
                     </div>
+                                        <button onClick={() => handleDelete(item.id)} style={{ padding: "4px 8px", fontSize: "12px", color: "#dc2626", background: "#ffffff", border: "1px solid #fca5a5", borderRadius: "4px", cursor: "pointer" }}>
+                      削除
+                    </button>
+                  </div>
+                  <h3 style={{ fontSize: "16px", margin: "0 0 6px 0", color: "#111827" }}>{item.title}</h3>
+                  <p style={{ fontSize: "14px", color: "#374151", margin: 0, whiteSpace: "pre-wrap" }}>{item.content}</p>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </div>
+    </main>
+  );
+}
+
