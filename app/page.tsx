@@ -1,138 +1,167 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { supabase } from "../../lib/supabase";
+import { supabase } from "../lib/supabase";
 
-export default function AdminPage() {
+export default function Home() {
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const [user, setUser] = useState<any>(null);
-  const [role, setRole] = useState<string | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [msg, setMsg] = useState("");
+  const [isSignUp, setIsSignUp] = useState(false);
+  const [message, setMessage] = useState("");
+  const [loading, setLoading] = useState(false);
 
-  const loadUserAndRole = async () => {
-    const { data: { session } } = await supabase.auth.getSession();
-    const currentUser = session?.user ?? null;
-    setUser(currentUser);
+  useEffect(() => {
+    supabase.auth.getSession().then(({ data: { session } }) => {
+      setUser(session?.user ?? null);
+    });
 
-    if (currentUser) {
-      const { data, error } = await supabase
-        .from("profiles")
-        .select("role")
-        .eq("id", currentUser.id)
-        .single();
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+      setUser(session?.user ?? null);
+    });
+
+    return () => subscription.unsubscribe();
+  }, []);
+
+  const handleAuth = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setLoading(true);
+    setMessage("");
+
+    if (isSignUp) {
+      const { error } = await supabase.auth.signUp({ email, password });
       if (error) {
-        setMsg("取得状況: " + error.message);
+        setMessage("登録エラー: " + error.message);
+      } else {
+        setMessage("登録完了！ログインしました。");
       }
-      setRole(data?.role ?? "member");
+    } else {
+      const { error } = await supabase.auth.signInWithPassword({ email, password });
+      if (error) {
+        setMessage("ログインエラー: " + error.message);
+      }
     }
     setLoading(false);
   };
 
-  useEffect(() => {
-    loadUserAndRole();
-  }, []);
-
-  const makeMeAdmin = async () => {
-    if (!user) return;
-    setMsg("更新中...");
-    const { error } = await supabase
-      .from("profiles")
-      .upsert({ id: user.id, display_name: "管理者", role: "admin" });
-
-    if (error) {
-      setMsg("エラー: " + error.message);
-    } else {
-      setMsg("管理者（admin）に登録しました！");
-      setRole("admin");
-    }
+  const handleLogout = async () => {
+    await supabase.auth.signOut();
   };
 
-  if (loading) {
-    return <div style={{ padding: "40px", textAlign: "center" }}>読み込み中...</div>;
-  }
-
   return (
-    <main style={{
-      minHeight: "100vh",
-      background: "#f5f7fb",
-      fontFamily: "sans-serif",
-      padding: "30px 20px"
-    }}>
-      <div style={{
-        maxWidth: "600px",
-        margin: "0 auto",
-        background: "#fff",
-        padding: "32px",
-        borderRadius: "12px",
-        boxShadow: "0 2px 12px rgba(0,0,0,0.08)"
-      }}>
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", borderBottom: "1px solid #e5e7eb", paddingBottom: "16px", marginBottom: "24px" }}>
-          <div>
-            <span style={{
-              display: "inline-block",
-              padding: "4px 12px",
-              borderRadius: "999px",
-              fontSize: "12px",
-              fontWeight: "bold",
-              background: role === "admin" ? "#fef3c7" : "#dbeafe",
-              color: role === "admin" ? "#92400e" : "#1e40af",
-              marginBottom: "6px"
-            }}>
-              {role === "admin" ? "管理者ダッシュボード" : "会員マイページ"}
-            </span>
-            <p style={{ margin: 0, fontSize: "14px", color: "#374151" }}>
-              {user ? `${user.email} (ID: ${user.id.slice(0, 8)}...)` : "未ログイン"}
-            </p>
-          </div>
-          <a href="/" style={{ fontSize: "13px", color: "#2563eb", textDecoration: "underline" }}>
-            トップへ戻る
-          </a>
-        </div>
+    <main style={{ maxWidth: "480px", margin: "40px auto", padding: "20px", fontFamily: "sans-serif" }}>
+      <h1 style={{ fontSize: "24px", marginBottom: "8px" }}>メールマガジンアプリ</h1>
+      <p style={{ color: "#6b7280", marginBottom: "24px", fontSize: "14px" }}>
+        メルマガ・会員管理・個別チャットアプリ
+      </p>
 
-        {role !== "admin" && user && (
-          <div style={{ marginBottom: "20px", padding: "14px", background: "#fffbeb", border: "1px solid #fde68a", borderRadius: "8px" }}>
-            <p style={{ margin: "0 0 10px 0", fontSize: "13px", color: "#92400e" }}>
-              現在一般会員として認識されています。下のボタンを押してこのアカウントを管理者に登録してください。
-            </p>
-            <button
-              onClick={makeMeAdmin}
+      {user ? (
+        <div style={{ border: "1px solid #e5e7eb", borderRadius: "12px", padding: "24px", background: "#ffffff" }}>
+          <p style={{ marginBottom: "16px", fontSize: "15px" }}>
+            ログイン中：<strong>{user.email}</strong>
+          </p>
+          <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
+            <a
+              href="/admin"
               style={{
-                padding: "8px 16px",
-                background: "#d97706",
-                color: "#fff",
-                border: "none",
-                borderRadius: "6px",
+                display: "block",
+                textAlign: "center",
+                padding: "12px",
+                background: "#2563eb",
+                color: "#ffffff",
+                borderRadius: "8px",
+                textDecoration: "none",
                 fontWeight: "bold",
-                cursor: "pointer"
               }}
             >
-              このアカウントを管理者（admin）にする
+              管理画面・マイページへ移動
+            </a>
+            <button
+              onClick={handleLogout}
+              style={{
+                padding: "10px",
+                background: "#f3f4f6",
+                color: "#374151",
+                border: "1px solid #d1d5db",
+                borderRadius: "8px",
+                cursor: "pointer",
+              }}
+            >
+              ログアウト
             </button>
           </div>
-        )}
-
-        {msg && (
-          <p style={{ fontSize: "13px", color: "#4b5563", background: "#f3f4f6", padding: "8px 12px", borderRadius: "6px", marginBottom: "16px" }}>
-            {msg}
-          </p>
-        )}
-
-        <h1 style={{ fontSize: "20px", marginBottom: "16px", color: "#111827" }}>
-          {role === "admin" ? "管理者メニュー" : "会員メニュー"}
-        </h1>
-
-        <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
-          <div style={{ padding: "16px", background: "#f9fafb", border: "1px solid #e5e7eb", borderRadius: "8px", fontWeight: "bold", color: "#1f2937" }}>
-            1. 会員一覧・管理（次で作成）
-          </div>
-          <div style={{ padding: "16px", background: "#f9fafb", border: "1px solid #e5e7eb", borderRadius: "8px", fontWeight: "bold", color: "#1f2937" }}>
-            2. メルマガ作成・一斉配信・予約（次で作成）
-          </div>
-          <div style={{ padding: "16px", background: "#f9fafb", border: "1px solid #e5e7eb", borderRadius: "8px", fontWeight: "bold", color: "#1f2937" }}>
-            3. 会員との個別チャット（次で作成）
-          </div>
         </div>
-      </div>
+      ) : (
+        <form onSubmit={handleAuth} style={{ border: "1px solid #e5e7eb", borderRadius: "12px", padding: "24px", background: "#ffffff" }}>
+          <h2 style={{ fontSize: "18px", marginBottom: "16px" }}>
+            {isSignUp ? "新規会員登録" : "ログイン"}
+          </h2>
+
+          <div style={{ marginBottom: "12px" }}>
+            <label style={{ display: "block", fontSize: "13px", marginBottom: "4px" }}>メールアドレス</label>
+            <input
+              type="email"
+              required
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              style={{ width: "100%", padding: "10px", border: "1px solid #d1d5db", borderRadius: "6px", boxSizing: "border-box" }}
+            />
+          </div>
+
+          <div style={{ marginBottom: "16px" }}>
+            <label style={{ display: "block", fontSize: "13px", marginBottom: "4px" }}>パスワード（6文字以上）</label>
+            <input
+              type="password"
+              required
+              minLength={6}
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              style={{ width: "100%", padding: "10px", border: "1px solid #d1d5db", borderRadius: "6px", boxSizing: "border-box" }}
+            />
+          </div>
+
+          {message && (
+            <p style={{ color: "#dc2626", fontSize: "13px", marginBottom: "12px" }}>{message}</p>
+          )}
+
+          <button
+            type="submit"
+            disabled={loading}
+            style={{
+              width: "100%",
+              padding: "12px",
+              background: "#2563eb",
+              color: "#ffffff",
+              border: "none",
+              borderRadius: "8px",
+              fontWeight: "bold",
+              cursor: "pointer",
+              marginBottom: "12px",
+            }}
+          >
+            {loading ? "処理中..." : isSignUp ? "登録する" : "ログインする"}
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              setIsSignUp(!isSignUp);
+              setMessage("");
+            }}
+            style={{
+              width: "100%",
+              background: "none",
+              border: "none",
+              color: "#2563eb",
+              fontSize: "13px",
+              textDecoration: "underline",
+              cursor: "pointer",
+            }}
+          >
+            {isSignUp ? "すでにアカウントをお持ちの方はこちら（ログイン）" : "初めての方はこちら（新規会員登録）"}
+          </button>
+        </form>
+      )}
     </main>
   );
 }
