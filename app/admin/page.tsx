@@ -124,19 +124,53 @@ export default function AdminPage() {
             >
               1. 会員一覧・管理 →
             </a>
-            <div style={{ padding: "16px", background: "#f9fafb", border: "1px solid #e5e7eb", borderRadius: "8px", fontSize: "15px", color: "#6b7280" }}>
-              2. メルマガ作成・随時配信・予約（次に作成）
-            </div>
+            <a
+              href="/admin/newsletters"
+              style={{
+                display: "block",
+                padding: "16px",
+                background: "#eff6ff",
+                border: "1px solid #bfdbfe",
+                borderRadius: "8px",
+                fontSize: "15px",
+                fontWeight: "bold",
+                color: "#1e40af",
+                textDecoration: "none",
+              }}
+            >
+              2. メルマガ作成・随時配信・予約 →
+            </a>
             <div style={{ padding: "16px", background: "#f9fafb", border: "1px solid #e5e7eb", borderRadius: "8px", fontSize: "15px", color: "#6b7280" }}>
               3. 会員との個別チャット（次に作成）
+            </div>
+            <div style={{ marginTop: "8px", paddingTop: "12px", borderTop: "1px solid #f3f4f6" }}>
+              <a
+                href="/newsletters"
+                style={{ fontSize: "13px", color: "#2563eb", textDecoration: "underline" }}
+              >
+                ※会員視点で「届いたメルマガ一覧」を確認する →
+              </a>
             </div>
           </div>
         ) : (
           <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
-            <div style={{ padding: "16px", background: "#f9fafb", border: "1px solid #e5e7eb", borderRadius: "8px", fontSize: "15px" }}>
-              1. 届いたメルマガ一覧（次に作成）
-            </div>
-            <div style={{ padding: "16px", background: "#f9fafb", border: "1px solid #e5e7eb", borderRadius: "8px", fontSize: "15px" }}>
+            <a
+              href="/newsletters"
+              style={{
+                display: "block",
+                padding: "16px",
+                background: "#eff6ff",
+                border: "1px solid #bfdbfe",
+                borderRadius: "8px",
+                fontSize: "15px",
+                fontWeight: "bold",
+                color: "#1e40af",
+                textDecoration: "none",
+              }}
+            >
+              1. 届いたメルマガ一覧 →
+            </a>
+            <div style={{ padding: "16px", background: "#f9fafb", border: "1px solid #e5e7eb", borderRadius: "8px", fontSize: "15px", color: "#6b7280" }}>
               2. 管理者との個別チャット（次に作成）
             </div>
           </div>
@@ -145,3 +179,4 @@ export default function AdminPage() {
     </main>
   );
 }
+
