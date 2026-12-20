@@ -7,6 +7,7 @@ export default function AdminPage() {
   const [user, setUser] = useState<any>(null);
   const [role, setRole] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+  const [updating, setUpdating] = useState(false);
 
   useEffect(() => {
     const checkUser = async () => {
@@ -20,44 +21,53 @@ export default function AdminPage() {
           .select("role")
           .eq("id", currentUser.id)
           .single();
-        setRole(data?.role ?? "member");
+
+        if (data) {
+          setRole(data.role);
+        }
       }
       setLoading(false);
     };
+
     checkUser();
   }, []);
 
+  const handleMakeAdmin = async () => {
+    if (!user) return;
+    setUpdating(true);
+
+    const { error } = await supabase
+      .from("profiles")
+      .upsert({ id: user.id, role: "admin" });
+
+    if (error) {
+      alert("エラーが発生しました: " + error.message);
+    } else {
+      setRole("admin");
+      alert("管理者（admin）に変更しました！");
+    }
+    setUpdating(false);
+  };
+
   if (loading) {
-    return <div style={{ padding: "40px", textAlign: "center" }}>読み込み中...</div>;
+    return <p style={{ padding: "24px" }}>読み込み中...</p>;
   }
 
   return (
-    <main style={{
-      minHeight: "100vh",
-      background: "#f5f7fb",
-      fontFamily: "sans-serif",
-      padding: "30px 20px"
-    }}>
-      <div style={{
-        maxWidth: "600px",
-        margin: "0 auto",
-        background: "#fff",
-        padding: "32px",
-        borderRadius: "12px",
-        boxShadow: "0 2px 12px rgba(0,0,0,0.08)"
-      }}>
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", borderBottom: "1px solid #e5e7eb", paddingBottom: "16px", marginBottom: "24px" }}>
-          <div>
-            <span style={{
-              display: "inline-block",
-              padding: "4px 12px",
-              borderRadius: "999px",
-              fontSize: "12px",
-              fontWeight: "bold",
-              background: role === "admin" ? "#fef3c7" : "#dbeafe",
-              color: role === "admin" ? "#92400e" : "#1e40af",
-              marginBottom: "6px"
-            }}>
+    <main style={{ maxWidth: "600px", margin: "40px auto", padding: "20px", fontFamily: "sans-serif" }}>
+      <div style={{ border: "1px solid #e5e7eb", borderRadius: "12px", padding: "24px", background: "#ffffff" }}>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "20px", borderBottom: "1px solid #f3f4f6", paddingBottom: "16px" }}>
+          <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
+            <span
+              style={{
+                padding: "4px 10px",
+                borderRadius: "9999px",
+                fontSize: "12px",
+                fontWeight: "bold",
+                background: role === "admin" ? "#fef08a" : "#dbeafe",
+                color: role === "admin" ? "#854d0e" : "#1e40af",
+              }}
+            >
               {role === "admin" ? "管理者ダッシュボード" : "会員マイページ"}
             </span>
             <p style={{ margin: 0, fontSize: "14px", color: "#374151" }}>
@@ -73,15 +83,38 @@ export default function AdminPage() {
           {role === "admin" ? "管理者メニュー" : "会員メニュー"}
         </h1>
 
+        {user && role !== "admin" && (
+          <div style={{ marginBottom: "20px", padding: "16px", background: "#fffbeb", border: "1px solid #fde68a", borderRadius: "8px" }}>
+            <p style={{ margin: "0 0 12px 0", fontSize: "14px", color: "#92400e" }}>
+              現在、このアカウントは管理者権限を持っていません。
+            </p>
+            <button
+              onClick={handleMakeAdmin}
+              disabled={updating}
+              style={{
+                padding: "10px 16px",
+                background: "#eab308",
+                color: "#ffffff",
+                border: "none",
+                borderRadius: "6px",
+                fontWeight: "bold",
+                cursor: "pointer",
+              }}
+            >
+              {updating ? "変更中..." : "このアカウントを管理者（admin）にする"}
+            </button>
+          </div>
+        )}
+
         <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
-          <div style={{ padding: "16px", background: "#f9fafb", border: "1px solid #e5e7eb", borderRadius: "8px", fontWeight: "bold", color: "#1f2937" }}>
-            1. 会員一覧・管理（次で作成）
+          <div style={{ padding: "16px", background: "#f9fafb", border: "1px solid #e5e7eb", borderRadius: "8px", fontSize: "15px" }}>
+            1. 会員一覧・管理（次に作成）
           </div>
-          <div style={{ padding: "16px", background: "#f9fafb", border: "1px solid #e5e7eb", borderRadius: "8px", fontWeight: "bold", color: "#1f2937" }}>
-            2. メルマガ作成・一斉配信・予約（次で作成）
+          <div style={{ padding: "16px", background: "#f9fafb", border: "1px solid #e5e7eb", borderRadius: "8px", fontSize: "15px" }}>
+            2. メルマガ作成・随時配信・予約（次に作成）
           </div>
-          <div style={{ padding: "16px", background: "#f9fafb", border: "1px solid #e5e7eb", borderRadius: "8px", fontWeight: "bold", color: "#1f2937" }}>
-            3. 会員との個別チャット（次で作成）
+          <div style={{ padding: "16px", background: "#f9fafb", border: "1px solid #e5e7eb", borderRadius: "8px", fontSize: "15px" }}>
+            3. 会員との個別チャット（次に作成）
           </div>
         </div>
       </div>
