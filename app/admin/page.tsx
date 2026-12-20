@@ -38,7 +38,7 @@ export default function AdminPage() {
 
     const { error } = await supabase
       .from("profiles")
-      .upsert({ id: user.id, role: "admin" });
+      .upsert({ id: user.id, email: user.email, role: "admin" });
 
     if (error) {
       alert("エラーが発生しました: " + error.message);
@@ -106,17 +106,41 @@ export default function AdminPage() {
           </div>
         )}
 
-        <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
-          <div style={{ padding: "16px", background: "#f9fafb", border: "1px solid #e5e7eb", borderRadius: "8px", fontSize: "15px" }}>
-            1. 会員一覧・管理（次に作成）
+        {role === "admin" ? (
+          <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
+            <a
+              href="/admin/members"
+              style={{
+                display: "block",
+                padding: "16px",
+                background: "#eff6ff",
+                border: "1px solid #bfdbfe",
+                borderRadius: "8px",
+                fontSize: "15px",
+                fontWeight: "bold",
+                color: "#1e40af",
+                textDecoration: "none",
+              }}
+            >
+              1. 会員一覧・管理 →
+            </a>
+            <div style={{ padding: "16px", background: "#f9fafb", border: "1px solid #e5e7eb", borderRadius: "8px", fontSize: "15px", color: "#6b7280" }}>
+              2. メルマガ作成・随時配信・予約（次に作成）
+            </div>
+            <div style={{ padding: "16px", background: "#f9fafb", border: "1px solid #e5e7eb", borderRadius: "8px", fontSize: "15px", color: "#6b7280" }}>
+              3. 会員との個別チャット（次に作成）
+            </div>
           </div>
-          <div style={{ padding: "16px", background: "#f9fafb", border: "1px solid #e5e7eb", borderRadius: "8px", fontSize: "15px" }}>
-            2. メルマガ作成・随時配信・予約（次に作成）
+        ) : (
+          <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
+            <div style={{ padding: "16px", background: "#f9fafb", border: "1px solid #e5e7eb", borderRadius: "8px", fontSize: "15px" }}>
+              1. 届いたメルマガ一覧（次に作成）
+            </div>
+            <div style={{ padding: "16px", background: "#f9fafb", border: "1px solid #e5e7eb", borderRadius: "8px", fontSize: "15px" }}>
+              2. 管理者との個別チャット（次に作成）
+            </div>
           </div>
-          <div style={{ padding: "16px", background: "#f9fafb", border: "1px solid #e5e7eb", borderRadius: "8px", fontSize: "15px" }}>
-            3. 会員との個別チャット（次に作成）
-          </div>
-        </div>
+        )}
       </div>
     </main>
   );
