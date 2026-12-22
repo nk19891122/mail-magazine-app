@@ -16,7 +16,9 @@ export default function Home() {
       setUser(session?.user ?? null);
     });
 
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((_event, session) => {
       setUser(session?.user ?? null);
     });
 
@@ -33,10 +35,13 @@ export default function Home() {
       if (error) {
         setMessage("登録エラー: " + error.message);
       } else {
-        setMessage("登録完了！ログインしました。");
+        setMessage("登録が完了しました！そのままログインできます。");
       }
     } else {
-      const { error } = await supabase.auth.signInWithPassword({ email, password });
+      const { error } = await supabase.auth.signInWithPassword({
+        email,
+        password,
+      });
       if (error) {
         setMessage("ログインエラー: " + error.message);
       }
@@ -62,7 +67,7 @@ export default function Home() {
           </p>
           <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
             <a
-              href="/admin"
+              href="/newsletters"
               style={{
                 display: "block",
                 textAlign: "center",
@@ -74,7 +79,38 @@ export default function Home() {
                 fontWeight: "bold",
               }}
             >
-              管理画面・マイページへ移動
+              届いたメルマガを見る
+            </a>
+            <a
+              href="/chat"
+              style={{
+                display: "block",
+                textAlign: "center",
+                padding: "12px",
+                background: "#10b981",
+                color: "#ffffff",
+                borderRadius: "8px",
+                textDecoration: "none",
+                fontWeight: "bold",
+              }}
+            >
+              事務局・講師との個別チャット
+            </a>
+            <a
+              href="/admin"
+              style={{
+                display: "block",
+                textAlign: "center",
+                padding: "12px",
+                background: "#eff6ff",
+                color: "#1d4ed8",
+                border: "1px solid #bfdbfe",
+                borderRadius: "8px",
+                textDecoration: "none",
+                fontWeight: "bold",
+              }}
+            >
+              管理者ダッシュボードへ移動
             </a>
             <button
               onClick={handleLogout}
@@ -92,7 +128,7 @@ export default function Home() {
           </div>
         </div>
       ) : (
-        <form onSubmit={handleAuth} style={{ border: "1px solid #e5e7eb", borderRadius: "12px", padding: "24px", background: "#ffffff" }}>
+        <form onSubmit={handleAuth} style={{ border: "1px solid #e5e7eb", borderRadius: "12px", padding: "24px" }}>
           <h2 style={{ fontSize: "18px", marginBottom: "16px" }}>
             {isSignUp ? "新規会員登録" : "ログイン"}
           </h2>
@@ -104,7 +140,7 @@ export default function Home() {
               required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              style={{ width: "100%", padding: "10px", border: "1px solid #d1d5db", borderRadius: "6px", boxSizing: "border-box" }}
+              style={{ width: "100%", padding: "10px", border: "1px solid #d1d5db", borderRadius: "6px" }}
             />
           </div>
 
@@ -116,7 +152,7 @@ export default function Home() {
               minLength={6}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              style={{ width: "100%", padding: "10px", border: "1px solid #d1d5db", borderRadius: "6px", boxSizing: "border-box" }}
+              style={{ width: "100%", padding: "10px", border: "1px solid #d1d5db", borderRadius: "6px" }}
             />
           </div>
 
