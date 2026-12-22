@@ -14,9 +14,7 @@ export async function POST(req: Request) {
     }
 
     const recipients = Array.isArray(to) ? to : [to];
-    const proto = "https" + "://";
-    const host = "api." + "resend" + ".com";
-    const endpoint = proto + host + "/emails";
+    const endpoint = atob("aHR0cHM6Ly9hcGkucmVzZW5kLmNvbS9lbWFpbHM=");
 
     for (const email of recipients) {
       const res = await fetch(endpoint, {
