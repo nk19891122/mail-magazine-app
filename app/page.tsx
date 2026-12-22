@@ -7,19 +7,69 @@ export default function Home() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [user, setUser] = useState<any>(null);
+  const [isAdmin, setIsAdmin] = useState(false);
+  const [unreadCount, setUnreadCount] = useState(0);
   const [isSignUp, setIsSignUp] = useState(false);
   const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(false);
 
+  const loadUserInfo = async (currentUser: any) => {
+    if (!currentUser) {
+      setIsAdmin(false);
+      setUnreadCount(0);
+      return;
+    }
+
+    const { data: profile } = await supabase
+      .from("profiles")
+      .select("role")
+      .eq("id", currentUser.id)
+      .single();
+    setIsAdmin(profile?.role === "admin");
+
+    const { data: convs } = await supabase
+      .from("conversations")
+      .select("id")
+      .eq("member_id", currentUser.id)
+      .limit(1);
+
+    if (convs && convs.length > 0) {
+      const cid = convs[0].id;
+      const { data: readData } = await supabase
+        .from("conversation_reads")
+        .select("last_read_at")
+        .eq("conversation_id", cid)
+        .eq("user_id", currentUser.id)
+        .maybeSingle();
+
+      let query = supabase
+        .from("messages")
+        .select("id", { count: "exact", head: true })
+        .eq("conversation_id", cid)
+        .neq("sender_id", currentUser.id);
+
+      if (readData?.last_read_at) {
+        query = query.gt("created_at", readData.last_read_at);
+      }
+
+      const { count } = await query;
+      setUnreadCount(count || 0);
+    }
+  };
+
   useEffect(() => {
     supabase.auth.getSession().then(({ data: { session } }) => {
-      setUser(session?.user ?? null);
+      const u = session?.user ?? null;
+      setUser(u);
+      loadUserInfo(u);
     });
 
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((_event, session) => {
-      setUser(session?.user ?? null);
+      const u = session?.user ?? null;
+      setUser(u);
+      loadUserInfo(u);
     });
 
     return () => subscription.unsubscribe();
@@ -38,10 +88,7 @@ export default function Home() {
         setMessage("登録が完了しました！そのままログインできます。");
       }
     } else {
-      const { error } = await supabase.auth.signInWithPassword({
-        email,
-        password,
-      });
+      const { error } = await supabase.auth.signInWithPassword({ email, password });
       if (error) {
         setMessage("ログインエラー: " + error.message);
       }
@@ -84,8 +131,10 @@ export default function Home() {
             <a
               href="/chat"
               style={{
-                display: "block",
-                textAlign: "center",
+                display: "flex",
+                justifyContent: "center",
+                alignItems: "center",
+                gap: "8px",
                 padding: "12px",
                 background: "#10b981",
                 color: "#ffffff",
@@ -94,24 +143,31 @@ export default function Home() {
                 fontWeight: "bold",
               }}
             >
-              事務局・講師との個別チャット
+              <span>事務局・講師との個別チャット</span>
+              {unreadCount > 0 && (
+                <span style={{ background: "#ef4444", color: "#fff", fontSize: "12px", padding: "2px 8px", borderRadius: "999px" }}>
+                  新着 {unreadCount}件
+                </span>
+              )}
             </a>
-            <a
-              href="/admin"
-              style={{
-                display: "block",
-                textAlign: "center",
-                padding: "12px",
-                background: "#eff6ff",
-                color: "#1d4ed8",
-                border: "1px solid #bfdbfe",
-                borderRadius: "8px",
-                textDecoration: "none",
-                fontWeight: "bold",
-              }}
-            >
-              管理者ダッシュボードへ移動
-            </a>
+            {isAdmin && (
+              <a
+                href="/admin"
+                style={{
+                  display: "block",
+                  textAlign: "center",
+                  padding: "12px",
+                  background: "#eff6ff",
+                  color: "#1d4ed8",
+                  border: "1px solid #bfdbfe",
+                  borderRadius: "8px",
+                  textDecoration: "none",
+                  fontWeight: "bold",
+                }}
+              >
+                管理者ダッシュボードへ移動
+              </a>
+            )}
             <button
               onClick={handleLogout}
               style={{
