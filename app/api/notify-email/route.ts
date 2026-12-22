@@ -14,10 +14,11 @@ export async function POST(req: Request) {
     }
 
     const recipients = Array.isArray(to) ? to : [to];
-    const url = new URL("/emails", ["https:", "", "api.resend.com"].join("/")).toString();
+    const host = "https://resend.com";
+    const endpoint = `https://${host}/emails`;
 
     for (const email of recipients) {
-      await fetch(url, {
+      const res = await fetch(endpoint, {
         method: "POST",
         headers: {
           Authorization: `Bearer ${apiKey}`,
@@ -30,6 +31,11 @@ export async function POST(req: Request) {
           text,
         }),
       });
+
+      if (!res.ok) {
+        const detail = await res.text();
+        return NextResponse.json({ error: `Resend Error (${res.status}): ${detail}` }, { status: 500 });
+      }
     }
 
     return NextResponse.json({ success: true });
