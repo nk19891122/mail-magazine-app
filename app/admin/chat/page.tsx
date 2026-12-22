@@ -111,14 +111,27 @@ export default function AdminChatPage() {
   const handleSend = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!text.trim() || !convId || !selected) return;
+    const content = text.trim();
     const { error } = await supabase.from("messages").insert({
       conversation_id: convId,
       sender_id: adminId,
-      content: text.trim(),
+      content,
     });
     if (error) return alert("送信エラー: " + error.message);
     setText("");
     await loadMessages(convId, adminId, selected.id);
+
+    if (selected.email) {
+      fetch("/api/notify-email", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          to: selected.email,
+          subject: "【新着メッセージ】事務局・講師から返信が届きました",
+          text: `事務局・講師から新しいメッセージが届きました。\n\n内容：\n${content}\n\nアプリを開いて確認する：\nhttps://vercel.app`,
+        }),
+      }).catch(() => {});
+    }
   };
 
   if (loading) return <div style={{ padding: "40px", textAlign: "center" }}>読み込み中...</div>;
