@@ -8,6 +8,7 @@ import { useRouter } from "next/navigation";
 export default function MemberChatPage() {
   const router = useRouter();
   const [userId, setUserId] = useState("");
+  const [userEmail, setUserEmail] = useState("");
   const [conversationId, setConversationId] = useState<string | null>(null);
   const [messages, setMessages] = useState<any[]>([]);
   const [newMessage, setNewMessage] = useState("");
@@ -40,6 +41,7 @@ export default function MemberChatPage() {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) return router.push("/");
       setUserId(user.id);
+      setUserEmail(user.email || "");
 
       const { data: existingConvs } = await supabase
         .from("conversations")
@@ -78,10 +80,11 @@ export default function MemberChatPage() {
     if (!newMessage.trim() || !conversationId || !userId || sending) return;
 
     setSending(true);
+    const content = newMessage.trim();
     const { error } = await supabase.from("messages").insert({
       conversation_id: conversationId,
       sender_id: userId,
-      content: newMessage.trim(),
+      content,
     });
 
     if (error) {
@@ -89,6 +92,20 @@ export default function MemberChatPage() {
     } else {
       setNewMessage("");
       await fetchMessages(conversationId, userId);
+
+      const { data: admins } = await supabase.from("profiles").select("email").eq("role", "admin");
+      const adminEmails = admins?.map((a) => a.email).filter(Boolean) || [];
+      if (adminEmails.length > 0) {
+        fetch("/api/notify-email", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            to: adminEmails,
+            subject: `【新着チャット】${userEmail} さんからメッセージが届きました`,
+            text: `会員の ${userEmail} さんから新しいチャットメッセージが届きました。\n\n内容：\n${content}\n\n管理画面から返信できます：\nhttps://vercel.app`,
+          }),
+        }).catch(() => {});
+      }
     }
     setSending(false);
   };
