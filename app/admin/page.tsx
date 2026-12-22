@@ -1,182 +1,96 @@
-"use client";
+'use client';
 
-import { useState, useEffect } from "react";
-import { supabase } from "../../lib/supabase";
+import { useEffect, useState } from 'react';
+import { createClient } from '@supabase/supabase-js';
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 
-export default function AdminPage() {
-  const [user, setUser] = useState<any>(null);
-  const [role, setRole] = useState<string | null>(null);
+const supabase = createClient(
+  process.env.NEXT_PUBLIC_SUPABASE_URL!,
+  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
+);
+
+export default function AdminDashboardPage() {
+  const router = useRouter();
+  const [email, setEmail] = useState<string>('');
   const [loading, setLoading] = useState(true);
-  const [updating, setUpdating] = useState(false);
 
   useEffect(() => {
-    const checkUser = async () => {
-      const { data: { session } } = await supabase.auth.getSession();
-      const currentUser = session?.user ?? null;
-      setUser(currentUser);
-
-      if (currentUser) {
-        const { data } = await supabase
-          .from("profiles")
-          .select("role")
-          .eq("id", currentUser.id)
-          .single();
-
-        if (data) {
-          setRole(data.role);
-        }
+    const checkAdmin = async () => {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) {
+        router.push('/');
+        return;
       }
+
+      const { data: profile } = await supabase
+        .from('profiles')
+        .select('role, email')
+        .eq('id', user.id)
+        .single();
+
+      if (!profile || profile.role !== 'admin') {
+        router.push('/');
+        return;
+      }
+
+      setEmail(profile.email || user.email || '');
       setLoading(false);
     };
 
-    checkUser();
-  }, []);
-
-  const handleMakeAdmin = async () => {
-    if (!user) return;
-    setUpdating(true);
-
-    const { error } = await supabase
-      .from("profiles")
-      .upsert({ id: user.id, email: user.email, role: "admin" });
-
-    if (error) {
-      alert("エラーが発生しました: " + error.message);
-    } else {
-      setRole("admin");
-      alert("管理者（admin）に変更しました！");
-    }
-    setUpdating(false);
-  };
+    checkAdmin();
+  }, [router]);
 
   if (loading) {
-    return <p style={{ padding: "24px" }}>読み込み中...</p>;
+    return <div className="p-8 text-center">読み込み中...</div>;
   }
 
   return (
-    <main style={{ maxWidth: "600px", margin: "40px auto", padding: "20px", fontFamily: "sans-serif" }}>
-      <div style={{ border: "1px solid #e5e7eb", borderRadius: "12px", padding: "24px", background: "#ffffff" }}>
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "20px", borderBottom: "1px solid #f3f4f6", paddingBottom: "16px" }}>
-          <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
-            <span
-              style={{
-                padding: "4px 10px",
-                borderRadius: "9999px",
-                fontSize: "12px",
-                fontWeight: "bold",
-                background: role === "admin" ? "#fef08a" : "#dbeafe",
-                color: role === "admin" ? "#854d0e" : "#1e40af",
-              }}
-            >
-              {role === "admin" ? "管理者ダッシュボード" : "会員マイページ"}
+    <div className="min-h-screen bg-gray-50 p-4 md:p-8">
+      <div className="max-w-3xl mx-auto bg-white rounded-xl shadow-sm border border-gray-200 p-6 md:p-8">
+        <div className="flex justify-between items-center border-b border-gray-200 pb-4 mb-6">
+          <div className="flex items-center gap-3">
+            <span className="bg-yellow-100 text-yellow-800 text-xs font-bold px-3 py-1 rounded-full">
+              管理者ダッシュボード
             </span>
-            <p style={{ margin: 0, fontSize: "14px", color: "#374151" }}>
-              {user ? user.email : "未ログイン"}
-            </p>
+            <span className="text-sm text-gray-600">{email}</span>
           </div>
-          <a href="/" style={{ fontSize: "13px", color: "#2563eb", textDecoration: "underline" }}>
+          <Link href="/" className="text-sm text-blue-600 hover:underline">
             トップへ戻る
-          </a>
+          </Link>
         </div>
 
-        <h1 style={{ fontSize: "20px", marginBottom: "16px", color: "#111827" }}>
-          {role === "admin" ? "管理者メニュー" : "会員メニュー"}
-        </h1>
+        <h1 className="text-xl font-bold text-gray-800 mb-6">管理者メニュー</h1>
 
-        {user && role !== "admin" && (
-          <div style={{ marginBottom: "20px", padding: "16px", background: "#fffbeb", border: "1px solid #fde68a", borderRadius: "8px" }}>
-            <p style={{ margin: "0 0 12px 0", fontSize: "14px", color: "#92400e" }}>
-              現在、このアカウントは管理者権限を持っていません。
-            </p>
-            <button
-              onClick={handleMakeAdmin}
-              disabled={updating}
-              style={{
-                padding: "10px 16px",
-                background: "#eab308",
-                color: "#ffffff",
-                border: "none",
-                borderRadius: "6px",
-                fontWeight: "bold",
-                cursor: "pointer",
-              }}
-            >
-              {updating ? "変更中..." : "このアカウントを管理者（admin）にする"}
-            </button>
-          </div>
-        )}
+        <div className="space-y-4">
+          <Link
+            href="/admin/members"
+            className="block p-5 rounded-lg bg-blue-50/70 border border-blue-200 hover:bg-blue-100/70 transition font-bold text-blue-900"
+          >
+            1. 会員一覧・管理 →
+          </Link>
 
-        {role === "admin" ? (
-          <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
-            <a
-              href="/admin/members"
-              style={{
-                display: "block",
-                padding: "16px",
-                background: "#eff6ff",
-                border: "1px solid #bfdbfe",
-                borderRadius: "8px",
-                fontSize: "15px",
-                fontWeight: "bold",
-                color: "#1e40af",
-                textDecoration: "none",
-              }}
-            >
-              1. 会員一覧・管理 →
-            </a>
-            <a
-              href="/admin/newsletters"
-              style={{
-                display: "block",
-                padding: "16px",
-                background: "#eff6ff",
-                border: "1px solid #bfdbfe",
-                borderRadius: "8px",
-                fontSize: "15px",
-                fontWeight: "bold",
-                color: "#1e40af",
-                textDecoration: "none",
-              }}
-            >
-              2. メルマガ作成・随時配信・予約 →
-            </a>
-            <div style={{ padding: "16px", background: "#f9fafb", border: "1px solid #e5e7eb", borderRadius: "8px", fontSize: "15px", color: "#6b7280" }}>
-              3. 会員との個別チャット（次に作成）
-            </div>
-            <div style={{ marginTop: "8px", paddingTop: "12px", borderTop: "1px solid #f3f4f6" }}>
-              <a
-                href="/newsletters"
-                style={{ fontSize: "13px", color: "#2563eb", textDecoration: "underline" }}
-              >
-                ※会員視点で「届いたメルマガ一覧」を確認する →
-              </a>
-            </div>
-          </div>
-        ) : (
-          <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
-            <a
-              href="/newsletters"
-              style={{
-                display: "block",
-                padding: "16px",
-                background: "#eff6ff",
-                border: "1px solid #bfdbfe",
-                borderRadius: "8px",
-                fontSize: "15px",
-                fontWeight: "bold",
-                color: "#1e40af",
-                textDecoration: "none",
-              }}
-            >
-              1. 届いたメルマガ一覧 →
-            </a>
-            <div style={{ padding: "16px", background: "#f9fafb", border: "1px solid #e5e7eb", borderRadius: "8px", fontSize: "15px", color: "#6b7280" }}>
-              2. 管理者との個別チャット（次に作成）
-            </div>
-          </div>
-        )}
+          <Link
+            href="/admin/newsletters"
+            className="block p-5 rounded-lg bg-blue-50/70 border border-blue-200 hover:bg-blue-100/70 transition font-bold text-blue-900"
+          >
+            2. メルマガ作成・随時配信・予約 →
+          </Link>
+
+          <Link
+            href="/admin/chat"
+            className="block p-5 rounded-lg bg-blue-50/70 border border-blue-200 hover:bg-blue-100/70 transition font-bold text-blue-900"
+          >
+            3. 会員との個別チャット →
+          </Link>
+        </div>
+
+        <div className="mt-8 pt-4 border-t border-gray-100">
+          <Link href="/newsletters" className="text-sm text-blue-600 hover:underline">
+            ※会員視点で「届いたメルマガ一覧」を確認する →
+          </Link>
+        </div>
       </div>
-    </main>
+    </div>
   );
 }
-
