@@ -14,10 +14,10 @@ export async function POST(req: Request) {
     }
 
     const recipients = Array.isArray(to) ? to : [to];
-    const endpoint = ["https://", "https://resend.com", "/emails"].join("");
+    const url = new URL("/emails", ["https:", "", "api.resend.com"].join("/")).toString();
 
     for (const email of recipients) {
-      await fetch(endpoint, {
+      await fetch(url, {
         method: "POST",
         headers: {
           Authorization: `Bearer ${apiKey}`,
