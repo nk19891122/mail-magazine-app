@@ -132,6 +132,17 @@ export default function AdminChatPage() {
         }),
       }).catch(() => {});
     }
+
+    fetch("/api/notify-push", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        userIds: [selected.id],
+        title: "中川塾 事務局からのメッセージ",
+        body: content,
+        url: "/chat",
+      }),
+    }).catch(() => {});
   };
 
   if (loading) return <div style={{ padding: "40px", textAlign: "center" }}>読み込み中...</div>;
