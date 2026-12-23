@@ -3,12 +3,24 @@
 import { useState, useEffect } from "react";
 import { supabase } from "../lib/supabase";
 
+function urlBase64ToUint8Array(base64String: string) {
+  const padding = "=".repeat((4 - (base64String.length % 4)) % 4);
+  const base64 = (base64String + padding).replace(/-/g, "+").replace(/_/g, "/");
+  const rawData = window.atob(base64);
+  const outputArray = new Uint8Array(rawData.length);
+  for (let i = 0; i < rawData.length; ++i) {
+    outputArray[i] = rawData.charCodeAt(i);
+  }
+  return outputArray;
+}
+
 export default function Home() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [user, setUser] = useState<any>(null);
   const [isAdmin, setIsAdmin] = useState(false);
   const [unreadCount, setUnreadCount] = useState(0);
+  const [pushStatus, setPushStatus] = useState<"idle" | "enabled" | "loading">("idle");
   const [isSignUp, setIsSignUp] = useState(false);
   const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(false);
@@ -55,6 +67,14 @@ export default function Home() {
       const { count } = await query;
       setUnreadCount(count || 0);
     }
+
+    if ("serviceWorker" in navigator && "PushManager" in window) {
+      try {
+        const reg = await navigator.serviceWorker.register("/sw.js");
+        const sub = await reg.pushManager.getSubscription();
+        if (sub) setPushStatus("enabled");
+      } catch {}
+    }
   };
 
   useEffect(() => {
@@ -74,6 +94,55 @@ export default function Home() {
 
     return () => subscription.unsubscribe();
   }, []);
+
+  const enablePushNotification = async () => {
+    if (!user) return;
+    if (!("serviceWorker" in navigator) || !("PushManager" in window)) {
+      alert("このブラウザはプッシュ通知に対応していません。iPhoneの場合はSafariで開き「ホーム画面に追加」したアイコンから開いてお試しください。");
+      return;
+    }
+    const publicKey = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY;
+    if (!publicKey) {
+      alert("公開鍵（NEXT_PUBLIC_VAPID_PUBLIC_KEY）が設定されていません。");
+      return;
+    }
+
+    setPushStatus("loading");
+    try {
+      const permission = await Notification.requestPermission();
+      if (permission !== "granted") {
+        alert("通知が許可されませんでした。スマホの設定から通知を許可してください。");
+        setPushStatus("idle");
+        return;
+      }
+
+      const reg = await navigator.serviceWorker.register("/sw.js");
+      await navigator.serviceWorker.ready;
+
+      const sub = await reg.pushManager.subscribe({
+        userVisibleOnly: true,
+        applicationServerKey: urlBase64ToUint8Array(publicKey),
+      });
+
+      const subJson = sub.toJSON();
+      if (subJson.endpoint && subJson.keys?.p256dh && subJson.keys?.auth) {
+        await supabase.from("push_subscriptions").upsert(
+          {
+            user_id: user.id,
+            endpoint: subJson.endpoint,
+            p256dh: subJson.keys.p256dh,
+            auth: subJson.keys.auth,
+          },
+          { onConflict: "endpoint" }
+        );
+        setPushStatus("enabled");
+        alert("スマホのプッシュ通知をONにしました！");
+      }
+    } catch (err: any) {
+      alert("通知設定エラー: " + err.message);
+      setPushStatus("idle");
+    }
+  };
 
   const handleAuth = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -102,7 +171,7 @@ export default function Home() {
 
   return (
     <main style={{ maxWidth: "480px", margin: "40px auto", padding: "20px", fontFamily: "sans-serif" }}>
-      <h1 style={{ fontSize: "24px", marginBottom: "8px" }}>メールマガジンアプリ</h1>
+      <h1 style={{ fontSize: "24px", marginBottom: "8px" }}>中川塾 会員アプリ</h1>
       <p style={{ color: "#6b7280", marginBottom: "24px", fontSize: "14px" }}>
         メルマガ・会員管理・個別チャットアプリ
       </p>
@@ -150,6 +219,27 @@ export default function Home() {
                 </span>
               )}
             </a>
+
+            <button
+              onClick={enablePushNotification}
+              disabled={pushStatus === "loading"}
+              style={{
+                padding: "12px",
+                background: pushStatus === "enabled" ? "#f0fdf4" : "#fef3c7",
+                color: pushStatus === "enabled" ? "#166534" : "#92400e",
+                border: pushStatus === "enabled" ? "1px solid #bbf7d0" : "1px solid #fde68a",
+                borderRadius: "8px",
+                fontWeight: "bold",
+                cursor: "pointer",
+              }}
+            >
+              {pushStatus === "enabled"
+                ? "🔔 プッシュ通知：ON（設定済み）"
+                : pushStatus === "loading"
+                ? "設定中..."
+                : "🔔 スマホのプッシュ通知をONにする"}
+            </button>
+
             {isAdmin && (
               <a
                 href="/admin"
@@ -218,42 +308,3 @@ export default function Home() {
 
           <button
             type="submit"
-            disabled={loading}
-            style={{
-              width: "100%",
-              padding: "12px",
-              background: "#2563eb",
-              color: "#ffffff",
-              border: "none",
-              borderRadius: "8px",
-              fontWeight: "bold",
-              cursor: "pointer",
-              marginBottom: "12px",
-            }}
-          >
-            {loading ? "処理中..." : isSignUp ? "登録する" : "ログインする"}
-          </button>
-
-          <button
-            type="button"
-            onClick={() => {
-              setIsSignUp(!isSignUp);
-              setMessage("");
-            }}
-            style={{
-              width: "100%",
-              background: "none",
-              border: "none",
-              color: "#2563eb",
-              fontSize: "13px",
-              textDecoration: "underline",
-              cursor: "pointer",
-            }}
-          >
-            {isSignUp ? "すでにアカウントをお持ちの方はこちら（ログイン）" : "初めての方はこちら（新規会員登録）"}
-          </button>
-        </form>
-      )}
-    </main>
-  );
-}
