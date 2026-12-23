@@ -54,7 +54,7 @@ export default function MemberChatPage() {
     setText("");
     await loadMessages(convId, userId);
 
-    const res = await fetch("/api/notify-email", {
+    fetch("/api/notify-email", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -62,10 +62,21 @@ export default function MemberChatPage() {
         subject: `【新着チャット】${userEmail} さんからメッセージが届きました`,
         text: `新しいチャットメッセージが届きました。\n\n送信者：${userEmail}\n内容：${content}`,
       }),
-    });
-    if (!res.ok) {
-      const err = await res.json();
-      alert("メール通知エラー: " + JSON.stringify(err));
+    }).catch(() => {});
+
+    const { data: admins } = await supabase.from("profiles").select("id").eq("role", "admin");
+    const adminIds = admins?.map((a) => a.id) || [];
+    if (adminIds.length > 0) {
+      fetch("/api/notify-push", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          userIds: adminIds,
+          title: `新着チャット（${userEmail}）`,
+          body: content,
+          url: "/admin/chat",
+        }),
+      }).catch(() => {});
     }
   };
 
