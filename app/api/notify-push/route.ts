@@ -11,7 +11,7 @@ export async function POST(request: Request) {
 
     if (!publicKey || !privateKey) {
       return NextResponse.json(
-        { error: 'VAPID keys are not configured in environment variables' },
+        { error: 'VAPID keys are not configured' },
         { status: 500 }
       );
     }
@@ -23,19 +23,25 @@ export async function POST(request: Request) {
       process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
     );
 
-    const { targetUserId, title, body, url } = await request.json();
+    const reqBody = await request.json();
+    const { targetUserId, userIds, title, body, url } = reqBody;
 
-    if (!targetUserId) {
-      return NextResponse.json({ error: 'targetUserId is required' }, { status: 400 });
+    const targetIds: string[] = Array.isArray(userIds)
+      ? userIds
+      : targetUserId
+      ? [targetUserId]
+      : [];
+
+    if (targetIds.length === 0) {
+      return NextResponse.json({ error: 'No target users' }, { status: 400 });
     }
 
     const { data: subscriptions, error } = await supabase
       .from('push_subscriptions')
       .select('*')
-      .eq('user_id', targetUserId);
+      .in('user_id', targetIds);
 
     if (error) {
-      console.error('Supabase fetch error:', error);
       return NextResponse.json({ error: error.message }, { status: 500 });
     }
 
@@ -73,7 +79,6 @@ export async function POST(request: Request) {
 
     return NextResponse.json({ success: true, results });
   } catch (err: any) {
-    console.error('Push notification error:', err);
     return NextResponse.json({ error: err.message }, { status: 500 });
   }
 }
