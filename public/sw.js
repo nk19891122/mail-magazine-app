@@ -4,8 +4,6 @@ self.addEventListener("push", (event) => {
   const title = data.title || "新着通知";
   const options = {
     body: data.body || "",
-    icon: "/icon.svg",
-    badge: "/icon.svg",
     data: { url: data.url || "/" },
   };
   event.waitUntil(self.registration.showNotification(title, options));
